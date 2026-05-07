@@ -202,7 +202,7 @@ export default function LuxuryHotelDashboard() {
                   <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-amber-600 mb-4">Guest Registry</h3>
                   <RegistryTable 
                     data={filteredBookings} 
-                    onDelete={(id) => setBookings(bookings.filter(b => b.id !== id))} 
+                    onDelete={(id: string) => setBookings(bookings.filter(b => b.id !== id))} 
                     onStatusUpdate={handleStatusChange}
                     onPaymentUpdate={togglePayment}
                   />
@@ -249,7 +249,7 @@ export default function LuxuryHotelDashboard() {
           {activeTab === "Reservations" && (
             <RegistryTable 
               data={filteredBookings} 
-              onDelete={(id) => setBookings(bookings.filter(b => b.id !== id))} 
+              onDelete={(id: string) => setBookings(bookings.filter(b => b.id !== id))}
               onStatusUpdate={handleStatusChange}
               onPaymentUpdate={togglePayment}
             />
