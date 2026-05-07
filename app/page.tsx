@@ -4,7 +4,7 @@ import {
   LayoutDashboard, BedDouble, Users, CalendarCheck, 
   Search, Bell, X, Trash2, Crown, Plus, ArrowUpRight, 
   Phone, ChevronDown, Brush, Settings, Receipt, ShieldCheck,
-  AlertCircle, CheckCircle2, Clock, Printer
+  AlertCircle, CheckCircle2, Clock, Printer, LogOut, Mail, Lock, User
 } from "lucide-react";
 
 type BookingStatus = "Checked In" | "Pending" | "Checked Out";
@@ -18,7 +18,7 @@ type Booking = {
   date: string;
   price: number;
   paid: boolean;
-  contact?: string; // Added for receipt details
+  contact?: string;
 };
 
 type StaffTask = {
@@ -30,11 +30,16 @@ type StaffTask = {
 };
 
 export default function LuxuryHotelDashboard() {
+  // Auth State
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  
+  // UI State
   const [activeTab, setActiveTab] = useState("Dashboard");
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
-  const [selectedReceipt, setSelectedReceipt] = useState<Booking | null>(null); // State for receipt modal
+  const [selectedReceipt, setSelectedReceipt] = useState<Booking | null>(null);
   const [error, setError] = useState("");
   
   const [bookings, setBookings] = useState<Booking[]>([
@@ -50,7 +55,12 @@ export default function LuxuryHotelDashboard() {
     { id: "t3", task: "Audit PH-01 Billing", dept: "Billing", priority: "Normal", status: "Pending" },
   ]);
 
-  // Logic to handle clicking a task
+  const handleAuth = (e: React.FormEvent) => {
+    e.preventDefault();
+    // In a real app, you'd validate credentials here
+    setIsLoggedIn(true);
+  };
+
   const handleTaskAction = (task: StaffTask) => {
     if (task.task.includes("PH-01") && task.dept === "Billing") {
       const ph01Booking = bookings.find(b => b.room === "PH-01");
@@ -118,6 +128,54 @@ export default function LuxuryHotelDashboard() {
     setError("");
   };
 
+  // --- AUTH VIEW ---
+  if (!isLoggedIn) {
+    return (
+      <div className="min-h-screen bg-[#faf9f6] dark:bg-[#0a0a0a] flex items-center justify-center p-6">
+        <div className="w-full max-w-md bg-white dark:bg-[#111111] border border-zinc-200 dark:border-zinc-800 p-10 rounded-sm shadow-2xl">
+          <div className="flex flex-col items-center mb-10">
+            <div className="bg-amber-600 p-3 rounded-full mb-4 shadow-lg shadow-amber-900/20">
+              <Crown className="text-white" size={28} />
+            </div>
+            <h1 className="font-serif text-3xl tracking-[0.2em] uppercase text-amber-600">Maison</h1>
+            <p className="text-[10px] tracking-[0.3em] uppercase text-zinc-400 mt-2">Staff Gateway</p>
+          </div>
+
+          <form onSubmit={handleAuth} className="space-y-6">
+            {authMode === "register" && (
+              <div className="relative border-b border-zinc-200 dark:border-zinc-800 pb-2 flex items-center gap-3">
+                <User size={18} className="text-amber-600/50" />
+                <input required type="text" placeholder="FULL NAME" className="bg-transparent outline-none text-xs tracking-widest w-full uppercase" />
+              </div>
+            )}
+            <div className="relative border-b border-zinc-200 dark:border-zinc-800 pb-2 flex items-center gap-3">
+              <Mail size={18} className="text-amber-600/50" />
+              <input required type="email" placeholder="STAFF EMAIL" className="bg-transparent outline-none text-xs tracking-widest w-full uppercase" />
+            </div>
+            <div className="relative border-b border-zinc-200 dark:border-zinc-800 pb-2 flex items-center gap-3">
+              <Lock size={18} className="text-amber-600/50" />
+              <input required type="password" placeholder="PASSWORD" className="bg-transparent outline-none text-xs tracking-widest w-full uppercase" />
+            </div>
+
+            <button type="submit" className="w-full bg-zinc-900 dark:bg-amber-600 text-white py-4 text-[10px] font-bold tracking-[0.2em] uppercase hover:bg-black dark:hover:bg-amber-700 transition-all">
+              {authMode === "login" ? "Enter Dashboard" : "Create Access"}
+            </button>
+          </form>
+
+          <div className="mt-8 text-center">
+            <button 
+              onClick={() => setAuthMode(authMode === "login" ? "register" : "login")}
+              className="text-[10px] tracking-widest uppercase text-amber-600 font-bold hover:underline"
+            >
+              {authMode === "login" ? "Request Access (Register)" : "Already have access? Login"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // --- DASHBOARD VIEW ---
   return (
     <div className="flex min-h-screen bg-[#faf9f6] dark:bg-[#0a0a0a] font-sans text-zinc-900 dark:text-zinc-100">
       
@@ -130,7 +188,7 @@ export default function LuxuryHotelDashboard() {
           <span className="font-serif text-2xl font-light tracking-[0.2em] uppercase text-amber-600 dark:text-amber-500">Maison</span>
         </div>
         
-        <nav className="flex flex-col gap-2">
+        <nav className="flex-1 flex flex-col gap-2">
           <p className="text-[9px] font-bold text-zinc-400 tracking-widest mb-2 uppercase">Main Management</p>
           <SidebarLink icon={<LayoutDashboard size={18}/>} label="Dashboard" active={activeTab === "Dashboard"} onClick={() => setActiveTab("Dashboard")} />
           <SidebarLink icon={<CalendarCheck size={18}/>} label="Reservations" active={activeTab === "Reservations"} onClick={() => setActiveTab("Reservations")} />
@@ -142,6 +200,14 @@ export default function LuxuryHotelDashboard() {
           <SidebarLink icon={<Receipt size={18}/>} label="Billing" active={activeTab === "Billing"} onClick={() => setActiveTab("Billing")} />
           <SidebarLink icon={<ShieldCheck size={18}/>} label="Access Control" active={activeTab === "Access"} onClick={() => setActiveTab("Access")} />
         </nav>
+
+        <button 
+          onClick={() => setIsLoggedIn(false)}
+          className="mt-auto flex items-center gap-4 px-4 py-3 text-black-500 hover:bg-black-500/5 rounded-lg transition-all w-full text-[11px] font-bold uppercase tracking-widest border border-zinc-200 dark:border-zinc-700"
+        >
+          <LogOut size={25} />
+          <span className="text-[25px] font-bold uppercase tracking-widest">Sign Out</span>
+        </button>
       </aside>
 
       <main className="flex-1 flex flex-col overflow-hidden">
@@ -231,7 +297,6 @@ export default function LuxuryHotelDashboard() {
             </div>
           )}
 
-          {/* Access/Reservations/Rooms tabs remain the same... */}
           {activeTab === "Access" && (
             <div className="bg-white dark:bg-[#111111] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-12 max-w-2xl mx-auto">
               <div className="flex flex-col items-center text-center">
@@ -277,7 +342,7 @@ export default function LuxuryHotelDashboard() {
         </section>
       </main>
 
-      {/* RECEIPT MODAL */}
+      {/* MODALS (Receipt, Task, Booking) */}
       {selectedReceipt && (
         <div className="fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-[60] p-4">
           <div className="bg-white dark:bg-[#0f0f0f] w-full max-w-md overflow-hidden relative border border-amber-500/30">
@@ -314,24 +379,13 @@ export default function LuxuryHotelDashboard() {
             </div>
 
             <div className="p-4 bg-zinc-50 dark:bg-zinc-900 flex gap-2">
-              <button 
-                onClick={() => setSelectedReceipt(null)}
-                className="flex-1 py-3 text-[10px] font-bold uppercase tracking-widest border border-zinc-200 dark:border-zinc-700"
-              >
-                Close
-              </button>
-              <button 
-                onClick={() => window.print()}
-                className="flex-1 py-3 bg-amber-600 text-white text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2"
-              >
-                <Printer size={14}/> Print Audit
-              </button>
+              <button onClick={() => setSelectedReceipt(null)} className="flex-1 py-3 text-[10px] font-bold uppercase tracking-widest border border-zinc-200 dark:border-zinc-700">Close</button>
+              <button onClick={() => window.print()} className="flex-1 py-3 bg-amber-600 text-white text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2"><Printer size={14}/> Print Audit</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Existing Task Modal and Booking Modal code stays exactly the same... */}
       {isTaskModalOpen && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div className="bg-white dark:bg-[#111111] w-full max-w-md rounded-sm border border-amber-500/20">
@@ -358,9 +412,7 @@ export default function LuxuryHotelDashboard() {
                   </select>
                 </div>
               </div>
-              <button type="submit" className="w-full bg-amber-600 text-white font-bold py-4 uppercase text-[10px] tracking-widest">
-                Deploy Staff
-              </button>
+              <button type="submit" className="w-full bg-amber-600 text-white font-bold py-4 uppercase text-[10px] tracking-widest">Deploy Staff</button>
             </form>
           </div>
         </div>
@@ -385,9 +437,7 @@ export default function LuxuryHotelDashboard() {
                 <FloatingInput name="room" label="SUITE NUMBER" placeholder="PH-01" />
                 <FloatingInput name="price" label="NIGHTLY RATE (₱)" type="number" placeholder="45000" />
               </div>
-              <button type="submit" className="w-full bg-zinc-900 dark:bg-amber-600 text-white font-bold py-5 tracking-[0.2em] uppercase text-xs">
-                Finalize Registry
-              </button>
+              <button type="submit" className="w-full bg-zinc-900 dark:bg-amber-600 text-white font-bold py-5 tracking-[0.2em] uppercase text-xs">Finalize Registry</button>
             </form>
           </div>
         </div>
@@ -396,19 +446,12 @@ export default function LuxuryHotelDashboard() {
   );
 }
 
-// Staff Sub-components (TaskCard updated to use onClick on the container or button)
+// Sub-components
 function TaskCard({ task, onComplete }: { task: StaffTask, onComplete: () => void }) {
   return (
-    <div 
-      onClick={onComplete}
-      className="bg-white dark:bg-[#111111] border border-zinc-200 dark:border-zinc-800 p-5 rounded-2xl hover:border-amber-500/30 transition-all group cursor-pointer"
-    >
+    <div onClick={onComplete} className="bg-white dark:bg-[#111111] border border-zinc-200 dark:border-zinc-800 p-5 rounded-2xl hover:border-amber-500/30 transition-all group cursor-pointer">
       <div className="flex justify-between items-start mb-3">
-        <span className={`text-[8px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest ${
-          task.priority === 'High' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'
-        }`}>
-          {task.priority} Priority
-        </span>
+        <span className={`text-[8px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest ${task.priority === 'High' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>{task.priority} Priority</span>
         <div className="opacity-0 group-hover:opacity-100 transition-opacity">
           {task.dept === "Billing" ? <Receipt size={16} className="text-amber-500" /> : <CheckCircle2 size={16} className="text-emerald-500" />}
         </div>
@@ -419,7 +462,6 @@ function TaskCard({ task, onComplete }: { task: StaffTask, onComplete: () => voi
   );
 }
 
-// RegistryTable, AccessItem, SidebarLink, StatCard, FloatingInput functions remain unchanged as per your source code
 function AccessItem({ name, role, status }: any) {
   return (
     <div className="flex justify-between items-center p-4 border-b border-zinc-100 dark:border-zinc-800 last:border-0 w-full text-left">
@@ -453,14 +495,7 @@ function RegistryTable({ data, onDelete, onStatusUpdate, onPaymentUpdate }: any)
               </td>
               <td className="px-6 py-6">
                 <div className="relative inline-block">
-                  <select 
-                    value={item.status}
-                    onChange={(e) => onStatusUpdate(item.id, e.target.value as BookingStatus)}
-                    className={`appearance-none bg-transparent pr-6 outline-none cursor-pointer text-[10px] tracking-widest uppercase font-bold ${
-                      item.status === 'Checked In' ? 'text-emerald-600' : 
-                      item.status === 'Pending' ? 'text-amber-500' : 'text-zinc-400'
-                    }`}
-                  >
+                  <select value={item.status} onChange={(e) => onStatusUpdate(item.id, e.target.value as BookingStatus)} className={`appearance-none bg-transparent pr-6 outline-none cursor-pointer text-[10px] tracking-widest uppercase font-bold ${item.status === 'Checked In' ? 'text-emerald-600' : item.status === 'Pending' ? 'text-amber-500' : 'text-zinc-400'}`}>
                     <option value="Pending">Arrival</option>
                     <option value="Checked In">Stay</option>
                     <option value="Checked Out">Departure</option>
@@ -469,18 +504,10 @@ function RegistryTable({ data, onDelete, onStatusUpdate, onPaymentUpdate }: any)
                 </div>
               </td>
               <td className="px-6 py-6">
-                <button 
-                  onClick={() => onPaymentUpdate(item.id)}
-                  className={`text-[9px] font-bold uppercase tracking-tighter px-3 py-1 rounded-full border ${
-                  item.paid ? 'bg-emerald-500/10 border-emerald-500 text-emerald-500' : 'bg-zinc-100 border-zinc-300 text-zinc-400'
-                }`}>
-                  {item.paid ? 'Tracked' : 'Pending'}
-                </button>
+                <button onClick={() => onPaymentUpdate(item.id)} className={`text-[9px] font-bold uppercase tracking-tighter px-3 py-1 rounded-full border ${item.paid ? 'bg-emerald-500/10 border-emerald-500 text-emerald-500' : 'bg-zinc-100 border-zinc-300 text-zinc-400'}`}>{item.paid ? 'Tracked' : 'Pending'}</button>
               </td>
               <td className="px-6 py-6 text-right">
-                <button onClick={() => onDelete(item.id)} className="text-zinc-300 hover:text-red-400">
-                  <Trash2 size={16}/>
-                </button>
+                <button onClick={() => onDelete(item.id)} className="text-zinc-300 hover:text-red-400"><Trash2 size={16}/></button>
               </td>
             </tr>
           ))}
@@ -492,9 +519,7 @@ function RegistryTable({ data, onDelete, onStatusUpdate, onPaymentUpdate }: any)
 
 function SidebarLink({ icon, label, active, onClick }: any) {
   return (
-    <button onClick={onClick} className={`flex items-center gap-4 px-4 py-3 rounded-lg transition-all w-full ${
-      active ? "bg-amber-500/10 text-amber-600 border-l-4 border-amber-500 shadow-inner" : "text-zinc-500 hover:text-amber-500"
-    }`}>
+    <button onClick={onClick} className={`flex items-center gap-4 px-4 py-3 rounded-lg transition-all w-full ${active ? "bg-amber-500/10 text-amber-600 border-l-4 border-amber-500 shadow-inner" : "text-zinc-500 hover:text-amber-500"}`}>
       {icon}
       <span className="text-[11px] font-bold uppercase tracking-widest">{label}</span>
     </button>
@@ -517,10 +542,7 @@ function FloatingInput({ name, label, placeholder, type = "text" }: any) {
   return (
     <div className="relative border-b border-zinc-200 dark:border-zinc-700 group focus-within:border-amber-500 transition-all">
       <label className="block text-[10px] font-bold text-amber-600 uppercase tracking-widest">{label}</label>
-      <input 
-        name={name} type={type} required placeholder={placeholder} 
-        className="w-full bg-transparent py-2 outline-none text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-700 text-lg font-light" 
-      />
+      <input name={name} type={type} required placeholder={placeholder} className="w-full bg-transparent py-2 outline-none text-zinc-800 dark:text-zinc-100 placeholder:text-zinc-700 text-lg font-light" />
     </div>
   );
 }
